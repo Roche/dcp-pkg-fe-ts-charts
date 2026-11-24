@@ -1,6 +1,6 @@
 {
   "name": "@open-dcp/charts",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -14,11 +14,15 @@
       "default": "./dist/Plotly.js"
     }
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "start": "npm run dev",
     "dev": "npm run build:cached && tsc --watch -p tsconfig.build.json",
     "bundle:plotly": "node scripts/build-plotly-dcp.cjs",
-    "build:cached": "tsc -p tsconfig.build.json && cp -r src/types/ dist/types && cp -r src/vendor/ dist/vendor/",
+    "verify:plotly": "node scripts/verify-plotly-dcp.cjs",
+    "build:cached": "node scripts/verify-plotly-dcp.cjs && rm -rf dist && tsc -p tsconfig.build.json && mkdir -p dist/types dist/vendor && cp -r src/types/. dist/types/ && cp src/vendor/plotly-dcp.js src/vendor/plotly-dcp.d.ts dist/vendor/",
     "build": "npm run build:cached",
     "test": "jest"
   },
@@ -26,10 +30,10 @@
   "author": "",
   "license": "ISC",
   "peerDependencies": {
-    "rxjs": ">=7.8.2"
+    "rxjs": "^7.8.2"
   },
   "dependencies": {
-    "@open-dcp/utilities": ">=1.1.0",
+    "@open-dcp/utilities": "^1.1.0",
     "@types/plotly.js": "^2.35.2",
     "tslib": "^2.8.1"
   },

@@ -1,0 +1,2 @@
+# Vendored Plotly bundle is verified by sha256 (scripts/verify-plotly-dcp.cjs) - never convert line endings
+src/vendor/plotly-dcp.js -text

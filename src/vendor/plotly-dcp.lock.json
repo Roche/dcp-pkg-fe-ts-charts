@@ -1,0 +1,7 @@
+{
+  "plotlyVersion": "3.7.0",
+  "tag": "v3.7.0",
+  "commit": "ee0b3b93d326f147b0b854edebea2e302da851fe",
+  "bundle": "plotly-dcp.js",
+  "sha256": "38a210d221d8fe63847259cf8158302436dd6969d00541ddccb3186f8e3700ad"
+}

@@ -12,9 +12,17 @@ export class PlotlyAdapter {
     private readonly layoutTransformer = new LayoutTransformer();
     private readonly eventHandlers = new Map<ChartEventTypes, ChartEventHandler>();
     private currentContainer?: HTMLElement;
+    private axisLayoutNames = new Set(['xaxis', 'yaxis']);
+    private currentSelectMode: SelectModes = SelectMode.Box;
 
     render(container: HTMLElement, config: any): void {
         const axisIdToPlotlyKey = this.axisTransformer.transformAxes(config.axes, config.layout);
+        this.axisLayoutNames = new Set(['xaxis', 'yaxis']);
+        Object.values(axisIdToPlotlyKey).forEach(axisKey => {
+            this.axisLayoutNames.add(`${axisKey[0]}axis${axisKey.slice(1)}`);
+        });
+        this.currentSelectMode = config.layout?.selectMode ?? SelectMode.Box;
+
         const layout = this.layoutTransformer.transform(config.layout, config.data, config.shapes, config.annotations, config.axes, axisIdToPlotlyKey);
         const plotlyData = this.dataTransformer.transform(config.data, axisIdToPlotlyKey);
 
@@ -38,15 +46,11 @@ export class PlotlyAdapter {
     setInteractionMode(mode: InteractionModes): void {
         if (!this.currentContainer) return;
 
-        const dragmode = this.mapInteractionModeToPlotlyDragmode(mode);
+        const dragmode = this.mapInteractionModeToPlotlyDragmode(mode, this.currentSelectMode);
         const update: any = { dragmode };
-
-        if (mode === InteractionMode.None) {
-            update['xaxis.fixedrange'] = true;
-            update['yaxis.fixedrange'] = true;
-        } else {
-            update['xaxis.fixedrange'] = false;
-            update['yaxis.fixedrange'] = false;
+        const fixedrange = mode === InteractionMode.None;
+        for (const axisName of this.axisLayoutNames) {
+            update[`${axisName}.fixedrange`] = fixedrange;
         }
 
         Plotly.relayout(this.currentContainer, update);
@@ -55,6 +59,7 @@ export class PlotlyAdapter {
     setSelectMode(mode: SelectModes): void {
         if (!this.currentContainer) return;
 
+        this.currentSelectMode = mode;
         const dragmode = mode === SelectMode.Lasso ? 'lasso' : 'select';
         Plotly.relayout(this.currentContainer, { dragmode });
     }

@@ -155,8 +155,8 @@ export class AxisTransformer {
             plotlyAxis.title = { text: axis.title };
         }
         const isLogY = axisType === 'y' && axis.type === 'log' && !axis.categoryOrder?.length;
-        if (axisType === 'y' && !axis.categoryOrder?.length) {
-            plotlyAxis.type = axis.type ?? 'linear';
+        if (axisType === 'y' && axis.type && !axis.categoryOrder?.length) {
+            plotlyAxis.type = axis.type;
         }
         this.applyRange(plotlyAxis, axis, isLogY);
         if (axis.color) {

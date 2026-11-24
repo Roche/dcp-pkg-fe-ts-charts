@@ -10,7 +10,8 @@ jest.mock('../Plotly', () => ({
 
 import Plotly from '../Plotly';
 import { PlotlyAdapter } from '../adapters/PlotlyAdapter';
-import { ChartEventType, SelectMode } from '../Constants';
+import { ChartEventType, InteractionMode, SelectMode } from '../Constants';
+import type { AxisConfig, ChartSeries } from '../types/config';
 
 describe('PlotlyAdapter', () => {
     let adapter: PlotlyAdapter;
@@ -36,15 +37,26 @@ describe('PlotlyAdapter', () => {
     });
 
     describe('Y-axis scale', () => {
-        const renderAxes = (axes: { id: string; position: 'left' | 'bottom'; type?: 'linear' | 'log'; range?: [number, number] | string; categoryOrder?: string[] }[]) => {
+        const renderAxes = (axes: AxisConfig[], data: ChartSeries[] = []) => {
             const layout: any = { width: 400, height: 300 };
-            adapter.render(container as unknown as HTMLElement, { data: [], axes, layout });
+            adapter.render(container as unknown as HTMLElement, { data, axes, layout });
             return (Plotly as any).newPlot.mock.calls[0][2];
         };
 
-        it('defaults numeric Y axes to linear without changing the range', () => {
+        it('leaves unspecified Y-axis type to Plotly auto-detection', () => {
             const layout = renderAxes([{ id: 'y', position: 'left', range: [0, 100] }]);
-            expect(layout.yaxis).toEqual(expect.objectContaining({ type: 'linear', range: [0, 100] }));
+            expect(layout.yaxis).not.toHaveProperty('type');
+            expect(layout.yaxis.range).toEqual([0, 100]);
+        });
+
+        it('does not force string Y data onto a linear axis without categoryOrder', () => {
+            const layout = renderAxes(
+                [{ id: 'y', position: 'left' }],
+                [{ type: 'scatter', x: [1, 2], y: ['low', 'high'], axis: { y: 'y' } }]
+            );
+
+            expect(layout.yaxis).not.toHaveProperty('type');
+            expect((Plotly as any).newPlot.mock.calls[0][1][0].y).toEqual(['low', 'high']);
         });
 
         it('keeps an explicit linear Y range in data units', () => {
@@ -166,6 +178,44 @@ describe('PlotlyAdapter', () => {
 
         expect((Plotly as any).restyle).toHaveBeenCalledWith(container, { selectedpoints: null });
         expect((Plotly as any).relayout).toHaveBeenCalledWith(container, { selections: [] });
+    });
+
+    it('should lock every configured axis when interaction mode is none', () => {
+        adapter.render(container as unknown as HTMLElement, {
+            data: [],
+            axes: [
+                { id: 'left', position: 'left' },
+                { id: 'right', position: 'right' },
+                { id: 'bottom', position: 'bottom' },
+                { id: 'top', position: 'top' }
+            ],
+            layout: { width: 400, height: 300 }
+        });
+
+        adapter.setInteractionMode(InteractionMode.None);
+
+        expect((Plotly as any).relayout).toHaveBeenCalledWith(container, {
+            dragmode: false,
+            'xaxis.fixedrange': true,
+            'yaxis.fixedrange': true,
+            'xaxis2.fixedrange': true,
+            'yaxis2.fixedrange': true
+        });
+    });
+
+    it('should preserve lasso mode when interaction mode changes to select', () => {
+        adapter.render(container as unknown as HTMLElement, {
+            data: [],
+            axes: [],
+            layout: { width: 400, height: 300 }
+        });
+
+        adapter.setSelectMode(SelectMode.Lasso);
+        adapter.setInteractionMode(InteractionMode.Select);
+
+        expect((Plotly as any).relayout).toHaveBeenLastCalledWith(container, expect.objectContaining({
+            dragmode: 'lasso'
+        }));
     });
 
     it('should no-op deselect when chart is not rendered', () => {

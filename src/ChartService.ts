@@ -23,13 +23,13 @@ export class ChartService {
     }
 
     setConfig(config: ChartConfig): void {
-        this.config$.next(config);
-
         if (config.axes) {
             const currentAxes = this.axisService.getAxes();
             currentAxes.forEach(axis => this.axisService.removeAxis(axis.id));
             config.axes.forEach(axis => this.axisService.addAxis(axis));
         }
+
+        this.config$.next(config);
     }
 
     setInteractionMode(mode: InteractionModes): void {

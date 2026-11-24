@@ -39,6 +39,10 @@ export class LayoutTransformer {
 
         plotlyLayout.dragmode = this.mapInteractionModeToPlotly(interactionMode, selectMode);
 
+        if (interactionMode === InteractionMode.None) {
+            this.lockCartesianAxes(plotlyLayout);
+        }
+
         if (shapes && shapes.length > 0) {
             plotlyLayout.shapes = this.shapeTransformer.transform(shapes, axisIdToPlotlyKey);
         }
@@ -87,6 +91,22 @@ export class LayoutTransformer {
         }
 
         return plotlyLayout;
+    }
+
+    /**
+     * `dragmode: false` alone still lets users pan/zoom by dragging axis ends, so every cartesian
+     * axis is fixed as well. This runs on every render, so the lock survives re-renders
+     * (e.g. `ChartService.setInteractionMode`, which re-renders after the adapter's relayout).
+     * Axis objects are copied so the caller's layout is not mutated.
+     */
+    private lockCartesianAxes(plotlyLayout: any): void {
+        const axisNames = new Set(['xaxis', 'yaxis']);
+        Object.keys(plotlyLayout).forEach(key => {
+            if (/^[xy]axis\d*$/.test(key)) axisNames.add(key);
+        });
+        axisNames.forEach(name => {
+            plotlyLayout[name] = { ...(plotlyLayout[name] ?? {}), fixedrange: true };
+        });
     }
 
     private mapInteractionModeToPlotly(mode: string, selectMode: string): string | false {
